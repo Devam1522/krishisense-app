@@ -1,0 +1,3 @@
+{ "appId":"com.devam.krishisense","appName":"KrishiSense","webDir":"www",
+  "backgroundColor":"#0d1822",
+  "android":{"allowMixedContent":false} }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KrishiSense</string>
+    <string name="title_activity_main">KrishiSense</string>
+    <string name="package_name">com.devam.krishisense</string>
+    <string name="custom_url_scheme">com.devam.krishisense</string>
+</resources>
