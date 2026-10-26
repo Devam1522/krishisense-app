@@ -15,6 +15,7 @@ Needs Node 18+, JDK 17 and Android Studio.
 
 ## Notes
 - Your Lambda Function URL must allow CORS from origin https://localhost (allow origin * is simplest), or the app will show "Could not load readings".
-- To change the station, API URL etc. edit the settings block at the top of www/index.html, then push again.
-- CSV button opens the Android share sheet (save to Files, Drive, WhatsApp...).
+- To change the station, API URL etc. edit the settings block at the top of www/technical.html and www/farmer.html, then push again.
+- On first launch you pick Farmer or Technical view; tick the box to skip that screen next time. The Home button returns to the choice screen, and the top switch moves between the two views.
+- The CSV button (Technical view) opens the Android share sheet (save to Files, Drive, WhatsApp...).
 - This is a debug-signed APK, fine for your own phone. Play Store needs a signed release build.

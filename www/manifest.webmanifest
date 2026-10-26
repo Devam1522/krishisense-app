@@ -1,5 +1,5 @@
 {
-  "name": "KrishiSense Weather",
+  "name": "KrishiSense",
   "short_name": "KrishiSense",
   "description": "Live readings from the KrishiSense weather station",
   "start_url": "./index.html",
