@@ -240,6 +240,22 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .chip { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: inherit; cursor: pointer; }
 .chip.sel { background: #e8a33d; color: #16222d; border-color: #e8a33d; font-weight: 700; }
+.alert { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border-left: 6px solid #3d8fd6; background: color-mix(in srgb, #3d8fd6 10%, var(--panel)); line-height: 1.5; }
+.alert.sev-watch { border-left-color: #e8a33d; background: color-mix(in srgb, #e8a33d 14%, var(--panel)); }
+.alert.sev-warning { border-left-color: #d64545; background: color-mix(in srgb, #d64545 13%, var(--panel)); }
+.alert-sev { font-size: .8rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 6px; }
+.alert p { margin: 4px 0; } .alert small { color: var(--slate); }
+.fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
+.fc { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--rule); text-align: center; font-size: .9rem; }
+.fc-i { font-size: 1.6rem; line-height: 1; }
+.crops h2.all-title { margin: 0 0 6px; }
+.cal-bar i.gap { opacity: .45; }
+.phen { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 8px; }
+.phen th, .phen td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: center; }
+.phen th:first-child, .phen td:first-child { text-align: left; }
+.phen tr.cur td { background: color-mix(in srgb, #e8a33d 22%, transparent); font-weight: 700; }
+.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; }
+.d-flower { background: #e07bb0; } .d-fruit { background: #6fae4f; } .d-harv { background: #e8a33d; } .d-prune { background: #6a8fd8; }
 </style>
 </head>
 <body>
@@ -335,12 +351,14 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
         <p class="v"><span id="tBattV">--</span><small>%</small></p><p class="n" id="tBattN"></p></div>
     </article>
   </section>
-  <section class="crops" aria-labelledby="cropTitle">
-    <h2 id="cropTitle" data-i18n="cropTitle">Crops to consider now</h2>
-    <p class="crop-meta" id="cropMeta"></p>
-    <div class="crop-grid" id="cropGrid"></div>
+  <section class="crops alerts" aria-labelledby="alTitle">
+    <h2 id="alTitle" data-i18n="alertTitle">Weather alerts from the station</h2>
+    <div id="alList"></div>
+    <p class="crop-note" id="alMeta"></p>
+  </section>
+  <section class="crops" aria-labelledby="allTitle">
+    <h2 class="all-title" id="allTitle" data-i18n="allTitle">All crops</h2>
     <p class="crop-note" data-i18n="calHint"></p>
-    <h3 class="all-title" id="allTitle" data-i18n="allTitle">All crops</h3>
     <div class="chips" id="catChips"></div>
     <div class="crop-grid" id="allGrid"></div>
     <div class="calbox" id="calBox" hidden>
@@ -350,10 +368,10 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
       <div class="cal-bar" id="calBar"></div>
       <div class="cal-now" id="calNow"></div>
       <ol class="cal-list" id="calList"></ol>
+      <div id="calPhen" style="display:none"></div>
+      <p class="crop-note" id="calRec"></p>
       <p class="cal-demo" data-i18n="calDemo"></p>
     </div>
-    <p class="crop-note" id="cropSrc"></p>
-    <p class="crop-note" id="cropKvk"></p>
     <div class="crop-tips" id="tipBox" hidden><h3 data-i18n="tipTitle">Field tips for today</h3><ul id="tipList"></ul></div>
     <p class="crop-note" data-i18n="cropNote"></p>
   </section>
@@ -568,33 +586,10 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     orange: ["🍊", "Orange", "संतरा", "સંતરા", "संत्री"], mosambi: ["🍊", "Sweet lime (mosambi)", "मौसंबी", "મોસંબી", "मोसंबी"], coconut: ["🥥", "Coconut", "नारियल", "નાળિયેર", "नारळ"], lucerne: ["🌿", "Lucerne (alfalfa)", "रिजका (लूसर्न)", "રજકો", "लसूण घास"],
     cowpea: ["🫛", "Cowpea (chawli)", "लोबिया", "ચોળા", "चवळी"], isabgol: ["🌱", "Isabgol (psyllium)", "ईसबगोल", "ઇસબગુલ", "इसबगोल"], fennel: ["🌿", "Fennel (saunf)", "सौंफ", "વરિયાળી", "बडीशेप"], fodder: ["🌾", "Green fodder", "हरा चारा", "લીલો ઘાસચારો", "हिरवा चारा"]
   };
-  /* kharif / rabi / zaid lists for each broad region (general guidance only) */
-  var ZONE_CROPS = {
-    konkan: { kharif: "rice,ragi,urad,groundnut", rabi: "gram,peas,tomato,groundnut", zaid: "watermelon,okra,cucumber,gourd" },
-    wmh: { kharif: "soybean,bajra,maize,groundnut,tur", rabi: "wheat,gram,rjowar,onion,safflower", zaid: "watermelon,muskmelon,okra,cucumber,fodder" },
-    mara: { kharif: "soybean,cotton,tur,jowar,moong", rabi: "gram,rjowar,safflower,wheat", zaid: "watermelon,muskmelon,okra,fodder" },
-    vidarbha: { kharif: "cotton,soybean,tur,rice,jowar", rabi: "gram,wheat,safflower,peas", zaid: "watermelon,okra,moong,fodder" },
-    northmh: { kharif: "cotton,maize,bajra,groundnut,tur", rabi: "wheat,gram,onion,rjowar", zaid: "watermelon,muskmelon,okra,groundnut" },
-    gujcentral: { kharif: "rice,cotton,groundnut,tur,maize", rabi: "wheat,gram,potato,mustard,garlic", zaid: "bajra,moong,watermelon,okra,fodder" },
-    gujsaur: { kharif: "groundnut,cotton,sesame,bajra,castor", rabi: "wheat,gram,cumin,onion,coriander", zaid: "sesame,watermelon,muskmelon,fodder" },
-    gujnorth: { kharif: "bajra,castor,cotton,moong,groundnut", rabi: "mustard,wheat,cumin,gram", zaid: "bajra,moong,watermelon,fodder" },
-    general: { kharif: "rice,maize,cotton,soybean,groundnut", rabi: "wheat,gram,mustard,peas,potato", zaid: "watermelon,cucumber,okra,moong" }
-  };
-  var ZN = {
-    konkan: ["Konkan and coastal belt", "कोंकण और तटीय पट्टी", "કોંકણ અને દરિયાકાંઠો", "कोकण व किनारपट्टी"],
-    wmh: ["Western Maharashtra plateau", "पश्चिम महाराष्ट्र का पठार", "પશ્ચિમ મહારાષ્ટ્રનો ઉચ્ચપ્રદેશ", "पश्चिम महाराष्ट्र पठार"],
-    mara: ["Marathwada (dry Deccan)", "मराठवाड़ा (सूखा दक्कन)", "મરાઠવાડા (સૂકો ડેક્કન)", "मराठवाडा (कोरडवाहू)"],
-    vidarbha: ["Vidarbha", "विदर्भ", "વિદર્ભ", "विदर्भ"],
-    northmh: ["North Maharashtra (Khandesh)", "उत्तर महाराष्ट्र (खानदेश)", "ઉત્તર મહારાષ્ટ્ર (ખાનદેશ)", "उत्तर महाराष्ट्र (खान्देश)"],
-    gujcentral: ["Central and South Gujarat", "मध्य और दक्षिण गुजरात", "મધ્ય અને દક્ષિણ ગુજરાત", "मध्य व दक्षिण गुजरात"],
-    gujsaur: ["Saurashtra and Kutch", "सौराष्ट्र और कच्छ", "સૌરાષ્ટ્ર અને કચ્છ", "सौराष्ट्र व कच्छ"],
-    gujnorth: ["North Gujarat", "उत्तर गुजरात", "ઉત્તર ગુજરાત", "उत्तर गुजरात"],
-    general: ["Your area", "आपका क्षेत्र", "તમારો વિસ્તાર", "तुमचा परिसर"]
-  };
   var X = {
     en: {
       cropTitle: "Crops to consider now", tipTitle: "Field tips for today",
-      cropNote: "These are general suggestions for your area and the current season. For your soil, water and market, please ask your local Krishi Vigyan Kendra (KVK) or agriculture officer.",
+      cropNote: "This guidance is general. For your soil, water and market, please ask your local Krishi Vigyan Kendra (KVK) or agriculture officer.",
       sKharif: "Kharif (monsoon) season", sRabi: "Rabi (winter) season", sZaid: "Zaid (summer) season",
       sKharifN: "Sow with the first good monsoon rains, usually June to July.", sRabiN: "Sow after the monsoon ends, when nights turn cooler, usually October to December.", sZaidN: "Sow with irrigation in the warm months, usually February to April.",
       cropMeta: "{z} · {s}. {n}",
@@ -603,7 +598,7 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     },
     hi: {
       cropTitle: "अभी बोने के लिए फ़सलें", tipTitle: "आज के लिए खेती की सलाह",
-      cropNote: "ये आपके क्षेत्र और इस मौसम के लिए सामान्य सुझाव हैं। अपनी मिट्टी, पानी और बाज़ार के हिसाब से अपने स्थानीय कृषि विज्ञान केंद्र (KVK) या कृषि अधिकारी से सलाह लें।",
+      cropNote: "यह सलाह सामान्य है। अपनी मिट्टी, पानी और बाज़ार के हिसाब से अपने स्थानीय कृषि विज्ञान केंद्र (KVK) या कृषि अधिकारी से सलाह लें।",
       sKharif: "खरीफ (मानसून) मौसम", sRabi: "रबी (सर्दी) मौसम", sZaid: "ज़ायद (गर्मी) मौसम",
       sKharifN: "मानसून की पहली अच्छी बारिश के बाद बुवाई करें, आमतौर पर जून से जुलाई।", sRabiN: "मानसून खत्म होने और रातें ठंडी होने पर बुवाई करें, आमतौर पर अक्टूबर से दिसंबर।", sZaidN: "गर्मी के महीनों में सिंचाई के साथ बुवाई करें, आमतौर पर फरवरी से अप्रैल।",
       cropMeta: "{z} · {s}। {n}",
@@ -612,7 +607,7 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     },
     gu: {
       cropTitle: "હવે વાવવા માટેના પાક", tipTitle: "આજ માટે ખેતીની સલાહ",
-      cropNote: "આ તમારા વિસ્તાર અને હાલની ઋતુ માટે સામાન્ય સૂચનો છે. તમારી જમીન, પાણી અને બજાર મુજબ સ્થાનિક કૃષિ વિજ્ઞાન કેન્દ્ર (KVK) અથવા ખેતીવાડી અધિકારીની સલાહ લો.",
+      cropNote: "આ સલાહ સામાન્ય છે. તમારી જમીન, પાણી અને બજાર મુજબ સ્થાનિક કૃષિ વિજ્ઞાન કેન્દ્ર (KVK) અથવા ખેતીવાડી અધિકારીની સલાહ લો.",
       sKharif: "ખરીફ (ચોમાસું) ઋતુ", sRabi: "રવિ (શિયાળુ) ઋતુ", sZaid: "ઉનાળુ (ઝાયદ) ઋતુ",
       sKharifN: "ચોમાસાના પહેલા સારા વરસાદ પછી વાવણી કરો, સામાન્ય રીતે જૂનથી જુલાઈ.", sRabiN: "ચોમાસું પૂરું થાય અને રાતો ઠંડી થાય ત્યારે વાવણી કરો, સામાન્ય રીતે ઓક્ટોબરથી ડિસેમ્બર.", sZaidN: "ગરમીના મહિનાઓમાં પિયત સાથે વાવણી કરો, સામાન્ય રીતે ફેબ્રુઆરીથી એપ્રિલ.",
       cropMeta: "{z} · {s}. {n}",
@@ -621,7 +616,7 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     },
     mr: {
       cropTitle: "आता पेरणीसाठी पिके", tipTitle: "आजच्या शेतीसाठी सूचना",
-      cropNote: "ही तुमच्या परिसरासाठी आणि सध्याच्या हंगामासाठी सर्वसाधारण सूचना आहेत. तुमची जमीन, पाणी आणि बाजारानुसार स्थानिक कृषी विज्ञान केंद्र (KVK) किंवा कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+      cropNote: "हा सल्ला सर्वसाधारण आहे. तुमची जमीन, पाणी आणि बाजारानुसार स्थानिक कृषी विज्ञान केंद्र (KVK) किंवा कृषी अधिकाऱ्यांचा सल्ला घ्या.",
       sKharif: "खरीप (पावसाळी) हंगाम", sRabi: "रब्बी (हिवाळी) हंगाम", sZaid: "उन्हाळी हंगाम",
       sKharifN: "मान्सूनच्या पहिल्या चांगल्या पावसानंतर पेरणी करा, साधारणपणे जून ते जुलै.", sRabiN: "पावसाळा संपल्यावर आणि रात्री थंड झाल्यावर पेरणी करा, साधारणपणे ऑक्टोबर ते डिसेंबर.", sZaidN: "उन्हाळ्याच्या महिन्यांत पाणी देऊन पेरणी करा, साधारणपणे फेब्रुवारी ते एप्रिल.",
       cropMeta: "{z} · {s}. {n}",
@@ -631,21 +626,6 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
   };
   for (var lk in X) for (var xk in X[lk]) I18N[lk][xk] = X[lk][xk];
 
-  /* District records transcribed from ICAR-CRIDA District Agriculture Contingency Plans.
-     A season key is filled only when the plan lists those crops; otherwise the draft regional list is used and marked as draft. */
-  var DACP = [
-    { name: "Solapur", year: 2011, lat: 17.68, lon: 75.93, kvk: "Krishi Vigyan Kendra, Khed, North Solapur", kharif: "tur,sunflower,bajra,maize,sugarcane", rabi: "rjowar,gram,wheat,sunflower,safflower" }
-  ];
-  var DACP_RADIUS_KM = 50;
-  function nearestDacp(lat, lon) {
-    var best = null, bd = 1e9;
-    DACP.forEach(function (d) {
-      var r = Math.PI / 180, a = Math.sin((d.lat - lat) * r / 2), b = Math.sin((d.lon - lon) * r / 2);
-      var km = 12742 * Math.asin(Math.sqrt(a * a + Math.cos(lat * r) * Math.cos(d.lat * r) * b * b));
-      if (km < bd) { bd = km; best = d; }
-    });
-    return bd <= DACP_RADIUS_KM ? best : null;
-  }
   var X2 = {
     en: { cropTitle: "Crops commonly grown in your area this season", srcOk: "Source: ICAR-CRIDA District Agriculture Contingency Plan, {d} district ({y}).", srcDraft: "Draft list for this area. It has not yet been checked against the ICAR-CRIDA district plans.", kvk: "Your nearest Krishi Vigyan Kendra: {k}" },
     hi: { cropTitle: "इस मौसम में आपके क्षेत्र में आमतौर पर उगाई जाने वाली फ़सलें", srcOk: "स्रोत: ICAR-CRIDA जिला कृषि आकस्मिक योजना, {d} जिला ({y})।", srcDraft: "इस क्षेत्र के लिए प्रारूप सूची। इसे अभी ICAR-CRIDA की जिला योजनाओं से मिलाया नहीं गया है।", kvk: "आपका निकटतम कृषि विज्ञान केंद्र: {k}" },
@@ -654,27 +634,7 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
   };
   for (var lk2 in X2) for (var xk2 in X2[lk2]) I18N[lk2][xk2] = X2[lk2][xk2];
 
-  /* rough region from the station's latitude and longitude */
-  function zoneFor(lat, lon) {
-    function box(a, b, c, d) { return lat >= a && lat <= b && lon >= c && lon < d; }
-    if (box(15.5, 20.1, 72.6, 73.6)) return "konkan";
-    if (box(20.5, 24.7, 68, 71.9)) return "gujsaur";
-    if (box(23.5, 24.7, 71.9, 73.6)) return "gujnorth";
-    if (box(20.1, 23.5, 71.9, 74.5)) return "gujcentral";
-    if (box(15.6, 20.2, 73.6, 75.2)) return "wmh";
-    if (box(17, 20.2, 75.2, 77.7)) return "mara";
-    if (box(20.2, 22.1, 73.6, 75.9)) return "northmh";
-    if (box(19, 22.1, 75.9, 80.6)) return "vidarbha";
-    return "general";
-  }
   function renderCrops(all, now) {
-    var pos = lastWith(all, "lat"), z = zoneFor(pos ? pos.lat : DEFAULT_LAT, pos ? pos.lon : DEFAULT_LON);
-    var m = +parts(now).month, s = (m >= 6 && m <= 9) ? "kharif" : (m >= 10 || m <= 1) ? "rabi" : "zaid";
-    var key = { kharif: "sKharif", rabi: "sRabi", zaid: "sZaid" }[s], html = "";
-    var dd = nearestDacp(pos ? pos.lat : DEFAULT_LAT, pos ? pos.lon : DEFAULT_LON), list = dd && dd[s] ? dd[s] : ZONE_CROPS[z][s], ok = !!(dd && dd[s]);
-    list.split(",").forEach(function (id) { var c = CROPS[id]; var hc = !!CAL[id]; html += (hc ? '<button type="button" class="crop has-cal' + (calCrop === id ? " sel" : "") + '" data-crop="' + id + '">' : '<div class="crop">') + '<span class="em" aria-hidden="true">' + c[0] + "</span><span>" + c[1 + LI[lang]] + (hc ? " 📅" : "") + "</span>" + (hc ? "</button>" : "</div>"); });
-    $("cropGrid").innerHTML = html;
-    $("cropMeta").textContent = T("cropMeta", { z: ZN[z][LI[lang]], s: T(key), n: T(key + "N") });
     var tips = [];
     if (V.raining) tips.push("tipRain");
     if (V.temp !== null && V.temp >= 38) tips.push("tipHot");
@@ -682,8 +642,6 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     if (V.ws >= 8 || V.gust >= 12) tips.push("tipWind");
     if (V.hum !== null && V.hum >= 85 && !V.raining) tips.push("tipHumid");
     if (!tips.length) tips.push("tipOk");
-    $("cropSrc").textContent = ok ? T("srcOk", { d: dd.name, y: dd.year }) : T("srcDraft");
-    $("cropKvk").textContent = dd ? T("kvk", { k: dd.kvk }) : "";
     $("tipBox").hidden = !all.length;
     $("tipList").innerHTML = tips.map(function (k) { return "<li>" + T(k) + "</li>"; }).join("");
     renderCal(now);
@@ -691,12 +649,11 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
   }
 
 
-  /* ======================= CROP CALENDAR (sample timings, not yet verified) ======================= */
-  /* sowing windows: from the ICAR-CRIDA Solapur plan. Stage days: illustrative only. [stage, first day, last day after sowing] */
-  var CAL = {
-    wheat: { win: [["winIrr", 11, 15, 12, 15]], st: [["prep",-10,-1],["sow",0,4],["grow",5,17],["irr",18,25],["fert",26,35],["grow",36,60],["irr",61,95],["grow",96,109],["harv",110,125],["next",126,140]] },
-    gram: { win: [["winRain", 9, 25, 10, 15], ["winIrr", 10, 20, 11, 20]], st: [["prep",-10,-1],["sow",0,4],["grow",5,29],["irr",30,35],["grow",36,60],["irr",61,70],["grow",71,99],["harv",100,115],["next",116,130]] }
-  };
+  /* ======================= CROP CALENDAR (AAU Package of Practices, Middle Gujarat, and Anand District Crop Calendar) ======================= */
+  /* Stage tuples are [stage, first day, last day] in days after sowing or transplanting. Windows are [type, start month, start day, end month, end day]. Perennial crops list active months (1 = Jan). */
+  var AAU_CROPS = {"metadata":{"source":"Anand Agricultural University (AAU) Package of Practices (Middle Gujarat Zone III) & Anand District Crop Calendar","stage_legend":{"prep":"Field preparation & basal application","sow":"Sowing / Transplanting","grow":"Vegetative growth, weeding & pest monitoring","irr":"Critical irrigation stage","fert":"Fertilizer top-dressing / split application","harv":"Physiological maturity & harvesting","next":"Post-harvest residue management & next crop prep"},"window_types":{"winKharif":"Kharif (monsoon)","winRabi":"Rabi (winter)","winZaid":"Zaid (summer)","winIrr":"Irrigated","winRain":"Rainfed"}},"annual_crops":{"rice":{"win":[["winKharif",6,1,7,25]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,19],["irr",20,25],["fert",20,25],["grow",26,44],["irr",45,50],["fert",45,50],["grow",51,69],["irr",70,75],["grow",76,114],["harv",115,130],["next",131,145]]},"wheat":{"win":[["winIrr",11,1,12,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,19],["irr",20,25],["fert",20,25],["grow",26,39],["irr",40,45],["fert",40,45],["grow",46,59],["irr",60,65],["grow",66,79],["irr",80,85],["grow",86,99],["irr",100,105],["irr",115,120],["harv",120,130],["next",131,145]]},"bajra":{"win":[["winKharif",6,15,7,15],["winZaid",2,15,3,10]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,19],["irr",20,25],["fert",25,30],["grow",31,39],["irr",40,45],["grow",46,59],["irr",60,65],["grow",66,79],["harv",80,90],["next",91,105]]},"jowar":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["irr",25,30],["fert",28,32],["grow",33,44],["irr",45,50],["grow",51,69],["irr",70,75],["grow",76,104],["harv",105,115],["next",116,130]]},"rjowar":{"win":[["winRabi",9,15,10,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,19],["irr",20,25],["fert",25,30],["grow",31,49],["irr",50,55],["grow",56,74],["irr",75,80],["grow",81,114],["harv",115,125],["next",126,140]]},"maize":{"win":[["winKharif",6,15,7,15],["winRabi",10,15,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["irr",25,30],["fert",25,30],["grow",31,44],["irr",45,50],["fert",45,50],["irr",55,60],["grow",61,74],["irr",75,80],["grow",81,94],["harv",95,105],["next",106,120]]},"ragi":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["irr",25,30],["fert",25,30],["grow",31,54],["irr",55,60],["grow",61,109],["harv",110,120],["next",121,135]]},"tur":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,34],["irr",35,40],["grow",41,74],["irr",75,80],["grow",81,104],["irr",105,110],["grow",111,149],["harv",150,170],["next",171,185]]},"gram":{"win":[["winRabi",10,15,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["irr",30,35],["grow",36,59],["irr",60,65],["grow",66,99],["harv",100,115],["next",116,130]]},"moong":{"win":[["winKharif",6,15,7,15],["winZaid",2,15,3,10]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,19],["irr",20,25],["grow",26,39],["irr",40,45],["grow",46,64],["harv",65,72],["next",73,85]]},"urad":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,24],["irr",25,30],["grow",31,44],["irr",45,50],["grow",51,69],["harv",70,80],["next",81,95]]},"peas":{"win":[["winRabi",10,15,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,34],["irr",35,40],["grow",41,54],["irr",55,60],["grow",61,84],["harv",85,95],["next",96,110]]},"cowpea":{"win":[["winKharif",6,15,7,15],["winZaid",2,15,3,15]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,29],["irr",30,35],["grow",36,49],["irr",50,55],["grow",56,69],["harv",70,80],["next",81,95]]},"groundnut":{"win":[["winKharif",6,15,7,15],["winZaid",1,20,2,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["fert",30,35],["irr",35,40],["grow",41,54],["irr",55,60],["grow",61,74],["irr",75,80],["grow",81,104],["harv",105,120],["next",121,135]]},"soybean":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,34],["irr",35,40],["grow",41,59],["irr",60,65],["grow",66,94],["harv",95,105],["next",106,120]]},"sesame":{"win":[["winKharif",6,15,7,15],["winZaid",2,15,3,10]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,19],["irr",20,25],["fert",25,30],["grow",31,39],["irr",40,45],["grow",46,59],["irr",60,65],["grow",66,79],["harv",80,90],["next",91,105]]},"castor":{"win":[["winKharif",7,15,8,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,34],["fert",35,40],["irr",45,50],["grow",51,64],["fert",65,70],["irr",75,80],["grow",81,104],["irr",105,110],["irr",135,140],["harv",150,180],["next",181,195]]},"mustard":{"win":[["winRabi",10,10,11,5]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["irr",25,30],["fert",25,30],["grow",31,44],["irr",45,50],["grow",51,69],["irr",70,75],["grow",76,109],["harv",110,125],["next",126,140]]},"sunflower":{"win":[["winRabi",10,15,11,15],["winZaid",2,1,2,20]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["irr",25,30],["fert",28,32],["grow",33,44],["irr",45,50],["grow",51,64],["irr",65,70],["grow",71,89],["harv",90,100],["next",101,115]]},"safflower":{"win":[["winRabi",10,15,11,10]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["irr",30,35],["fert",30,35],["grow",36,64],["irr",65,70],["grow",71,114],["harv",115,125],["next",126,140]]},"cotton":{"win":[["winKharif",6,15,7,15]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,29],["fert",30,35],["grow",36,44],["irr",45,50],["grow",51,59],["fert",60,65],["irr",65,75],["grow",76,89],["fert",90,95],["irr",95,110],["grow",111,159],["harv",160,185],["next",186,200]]},"sugarcane":{"win":[["winRabi",10,15,11,30],["winZaid",1,15,2,28]],"st":[["prep",-20,-1],["sow",0,7],["irr",8,35],["fert",45,50],["grow",51,89],["fert",90,95],["irr",96,119],["fert",120,125],["grow",126,179],["fert",180,185],["irr",186,250],["grow",251,329],["harv",330,365],["next",366,385]]},"tobacco":{"win":[["winKharif",8,15,9,10]],"st":[["prep",-15,-1],["sow",0,5],["irr",6,12],["grow",13,24],["fert",25,30],["irr",30,40],["fert",45,50],["irr",55,65],["grow",66,119],["harv",120,140],["next",141,155]]},"tomato":{"win":[["winKharif",7,1,8,15],["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["irr",5,10],["grow",11,24],["fert",25,30],["grow",31,44],["irr",45,55],["fert",58,62],["grow",63,69],["harv",70,120],["next",121,135]]},"brinjal":{"win":[["winKharif",7,1,8,15],["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["irr",5,10],["grow",11,24],["fert",25,30],["grow",31,44],["irr",45,55],["fert",58,62],["grow",63,69],["harv",70,150],["next",151,165]]},"chilli":{"win":[["winKharif",7,1,8,15],["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["irr",5,10],["grow",11,24],["fert",25,30],["grow",31,44],["irr",45,55],["fert",58,62],["grow",63,74],["harv",75,150],["next",151,165]]},"capsicum":{"win":[["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["irr",5,10],["grow",11,24],["fert",25,30],["grow",31,44],["irr",45,55],["fert",58,62],["grow",63,69],["harv",70,115],["next",116,130]]},"onion":{"win":[["winRabi",11,15,12,15]],"st":[["prep",-10,-1],["sow",0,4],["irr",5,10],["grow",11,29],["fert",30,35],["grow",36,44],["fert",45,50],["irr",60,95],["grow",96,109],["harv",110,130],["next",131,145]]},"garlic":{"win":[["winRabi",10,15,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["fert",30,35],["grow",36,59],["irr",60,90],["grow",91,119],["harv",120,135],["next",136,150]]},"potato":{"win":[["winRabi",11,1,11,25]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",31,44],["irr",45,70],["grow",71,84],["harv",85,100],["next",101,115]]},"cabbage":{"win":[["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,19],["fert",20,25],["grow",26,39],["fert",40,45],["irr",46,65],["grow",66,74],["harv",75,90],["next",91,105]]},"cauliflower":{"win":[["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,19],["fert",20,25],["grow",26,39],["fert",40,45],["irr",46,65],["grow",66,74],["harv",75,90],["next",91,105]]},"okra":{"win":[["winKharif",6,15,7,15],["winZaid",2,1,3,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",31,44],["harv",45,90],["next",91,105]]},"cucumber":{"win":[["winKharif",6,15,7,15],["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,24],["fert",25,30],["irr",35,45],["harv",50,70],["next",71,85]]},"gourd":{"win":[["winKharif",6,15,7,15],["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,24],["fert",25,30],["irr",40,50],["grow",51,59],["harv",60,90],["next",91,105]]},"bittergourd":{"win":[["winKharif",6,15,7,15],["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,24],["fert",25,30],["irr",40,50],["grow",51,59],["harv",60,85],["next",86,100]]},"ridgegourd":{"win":[["winKharif",6,15,7,15],["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,3],["grow",4,24],["fert",25,30],["irr",40,50],["grow",51,59],["harv",60,85],["next",86,100]]},"pumpkin":{"win":[["winKharif",6,15,7,15],["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",40,55],["grow",56,74],["harv",75,100],["next",101,115]]},"watermelon":{"win":[["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",40,55],["grow",56,79],["harv",80,95],["next",96,110]]},"muskmelon":{"win":[["winZaid",1,15,2,20]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",40,50],["grow",51,74],["harv",75,90],["next",91,105]]},"clusterbean":{"win":[["winKharif",6,15,7,15],["winZaid",2,1,3,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["irr",30,35],["grow",36,49],["harv",50,90],["next",91,105]]},"frenchbean":{"win":[["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",31,44],["harv",45,65],["next",66,80]]},"radish":{"win":[["winRabi",10,1,2,15]],"st":[["prep",-7,-1],["sow",0,2],["grow",3,19],["fert",20,22],["irr",23,34],["harv",35,45],["next",46,55]]},"carrot":{"win":[["winRabi",10,1,11,30]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["fert",30,35],["irr",36,75],["grow",76,89],["harv",90,105],["next",106,120]]},"beetroot":{"win":[["winRabi",10,1,11,30]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,24],["fert",25,30],["irr",31,59],["harv",60,75],["next",76,90]]},"spinach":{"win":[["winRabi",10,1,2,15]],"st":[["prep",-7,-1],["sow",0,2],["grow",3,19],["fert",20,22],["irr",23,29],["harv",30,45],["next",46,55]]},"fenugreek":{"win":[["winRabi",10,1,2,15]],"st":[["prep",-7,-1],["sow",0,2],["grow",3,19],["irr",20,29],["harv",30,45],["next",46,55]]},"suran":{"win":[["winKharif",5,15,6,15]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,44],["fert",45,50],["grow",51,89],["fert",90,95],["irr",96,180],["grow",181,209],["harv",210,240],["next",241,260]]},"sweetpotato":{"win":[["winKharif",6,15,7,30],["winRabi",10,1,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["fert",30,35],["irr",36,85],["grow",86,104],["harv",105,120],["next",121,135]]},"cumin":{"win":[["winRabi",11,1,11,25]],"st":[["prep",-10,-1],["sow",0,3],["irr",7,10],["grow",11,24],["irr",25,30],["fert",28,32],["grow",33,49],["irr",50,55],["irr",70,75],["grow",76,104],["harv",105,115],["next",116,130]]},"coriander":{"win":[["winRabi",10,15,11,25]],"st":[["prep",-10,-1],["sow",0,3],["irr",7,10],["grow",11,29],["fert",30,35],["irr",45,55],["grow",56,89],["harv",90,105],["next",106,120]]},"fennel":{"win":[["winKharif",8,15,9,15],["winRabi",10,1,10,30]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["fert",30,35],["grow",36,59],["fert",60,65],["irr",75,110],["grow",111,149],["harv",150,170],["next",171,185]]},"isabgol":{"win":[["winRabi",11,1,11,25]],"st":[["prep",-10,-1],["sow",0,3],["irr",7,10],["grow",11,29],["irr",30,35],["fert",30,35],["grow",36,64],["irr",65,70],["grow",71,109],["harv",110,120],["next",121,135]]},"turmeric":{"win":[["winKharif",5,15,6,15]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,44],["fert",45,50],["grow",51,89],["fert",90,95],["irr",96,210],["grow",211,239],["harv",240,270],["next",271,290]]},"ginger":{"win":[["winKharif",5,15,6,15]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,44],["fert",45,50],["grow",51,89],["fert",90,95],["irr",96,195],["grow",196,224],["harv",225,250],["next",251,270]]},"fodder":{"win":[["winKharif",6,15,7,15],["winZaid",2,15,3,15]],"st":[["prep",-7,-1],["sow",0,3],["grow",4,24],["fert",25,30],["irr",31,54],["harv",55,65],["next",66,75]]},"lucerne":{"win":[["winRabi",10,15,11,15]],"st":[["prep",-10,-1],["sow",0,4],["grow",5,29],["irr",30,54],["harv",55,60],["next",61,90]],"recurring_cut":{"firstCutDas":55,"cutEveryDays":28}},"banana":{"win":[["winKharif",6,15,8,15]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,59],["fert",60,65],["fert",90,95],["fert",120,125],["fert",150,155],["irr",156,239],["grow",240,319],["harv",320,350],["next",351,370]]},"papaya":{"win":[["winKharif",6,15,8,15],["winRabi",9,15,10,30]],"st":[["prep",-15,-1],["sow",0,5],["grow",6,59],["fert",60,65],["fert",120,125],["irr",126,179],["fert",180,185],["grow",186,239],["harv",240,270],["next",271,290]]}},"perennial_orchards":{"mango":{"perennial":true,"flowering":[1,2],"fruit_dev":[3,4],"harvest":[5,6],"pruning_fert":[6,7,10]},"sapota":{"perennial":true,"flowering":[2,3,9,10],"fruit_dev":[4,5,11,12],"harvest":[1,2,5,6],"pruning_fert":[6,10]},"guava":{"perennial":true,"flowering":[2,3,6,7],"fruit_dev":[4,5,8,10],"harvest":[7,8,11,12,1],"pruning_fert":[5,6]},"lemon":{"perennial":true,"flowering":[1,2,6,7,9,10],"fruit_dev":[3,5,8,11],"harvest":[6,8,12,2],"pruning_fert":[6,10]},"pomegranate":{"perennial":true,"flowering":[1,2,6,7,9,10],"fruit_dev":[3,5,8,11],"harvest":[6,8,12,2],"pruning_fert":[5,9]},"orange":{"perennial":true,"flowering":[1,2,6,7],"fruit_dev":[3,5,8,10],"harvest":[11,12,1,2],"pruning_fert":[6]},"mosambi":{"perennial":true,"flowering":[1,2,6,7],"fruit_dev":[3,5,8,10],"harvest":[11,12,1,2],"pruning_fert":[6]},"grapes":{"perennial":true,"flowering":[10,11],"fruit_dev":[12,1,2],"harvest":[2,3,4],"pruning_fert":[4,10]},"coconut":{"perennial":true,"flowering":[1,2,3,4,5,6,7,8,9,10,11,12],"fruit_dev":[1,2,3,4,5,6,7,8,9,10,11,12],"harvest":[1,2,3,4,5,6,7,8,9,10,11,12],"pruning_fert":[6,10]},"ivygourd":{"perennial":true,"flowering":[3,4,7,8],"fruit_dev":[4,5,8,9],"harvest":[4,5,6,8,9,10,11],"pruning_fert":[2,6]}}};
+  var CAL = {};
+  [AAU_CROPS.annual_crops, AAU_CROPS.perennial_orchards].forEach(function (g) { Object.keys(g).forEach(function (id) { CAL[id] = g[id]; }); });
   var LOC = { en: "en-IN", hi: "hi-IN-u-nu-latn", gu: "gu-IN-u-nu-latn", mr: "mr-IN-u-nu-latn" };
   var calCrop = "";
   var X3 = {
@@ -718,27 +675,6 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
       aPrep: "शेत नांगरून सपाट करा आणि जुन्या पिकाचे अवशेष काढा.", aSow: "ओळींत पेरा आणि उगवणीसाठी जमिनीत ओल ठेवा.", aGrow: "निंदणी करा आणि पाने-खोडांवर कीड-रोगाकडे लक्ष ठेवा.", aIrr: "जमिनीतील ओल तपासा आणि जमीन कोरडी असल्यास पाणी द्या.", aFert: "वरचे खत तुमचे KVK किंवा कृषी विद्यापीठाच्या शिफारशीनुसार द्या.", aHarv: "पीक पक्व होऊन सुकल्यावर काढणी करा. साठवणीपूर्वी उत्पादन चांगले सुकवा.", aNext: "अवशेष साफ करा आणि पुढील पिकाचे नियोजन करा. कडधान्य किंवा कमी कालावधीचे उन्हाळी पीक जमिनीला विश्रांती देते." }
   };
   for (var lk3 in X3) for (var xk3 in X3[lk3]) I18N[lk3][xk3] = X3[lk3][xk3];
-  /* Every listed crop gets a calendar built from one typical days-to-harvest figure (sample values, not verified).
-     Sowing windows are filled only where the ICAR-CRIDA Solapur plan gives them. */
-  var DUR = { rice: 120, soybean: 100, cotton: 160, tur: 160, bajra: 85, jowar: 110, rjowar: 120, maize: 100, groundnut: 110, moong: 65, urad: 75, ragi: 115, sesame: 85, castor: 150, mustard: 120, onion: 130, garlic: 130, cumin: 110, potato: 90, peas: 90, safflower: 120, coriander: 90, tomato: 110, watermelon: 90, muskmelon: 80, cucumber: 60, okra: 60, gourd: 90, chilli: 150, fodder: 60, sunflower: 95, sugarcane: 365, tobacco: 120, brinjal: 150, cabbage: 90, cauliflower: 85, capsicum: 110, bittergourd: 70, ridgegourd: 70, pumpkin: 100, clusterbean: 90, frenchbean: 65, radish: 45, carrot: 100, beetroot: 70, spinach: 40, fenugreek: 40, ginger: 240, turmeric: 270, suran: 210, sweetpotato: 110, banana: 330, papaya: 270, cowpea: 75, isabgol: 115, fennel: 150 };
-  var NOFERT = ["soybean", "tur", "moong", "urad", "groundnut", "peas", "cowpea", "clusterbean"];
-  var PERENNIAL = ["mango", "lemon", "guava", "pomegranate", "sapota", "grapes", "orange", "mosambi", "coconut", "lucerne", "ivygourd"];
-  var WINS = {
-    tur: [["winRain", 6, 15, 7, 15], ["winIrr", 7, 15, 8, 15]], sunflower: [["winRain", 6, 15, 8, 15], ["winIrr", 6, 15, 8, 15]],
-    safflower: [["winRain", 9, 15, 10, 15], ["winIrr", 9, 15, 10, 30]], rjowar: [["winRain", 9, 15, 10, 15], ["winIrr", 9, 30, 10, 15]]
-  };
-  function mkStages(D, fert) {
-    var g1 = Math.max(8, Math.round(D * .17)), i1 = g1 + 7, fe = fert ? i1 + 10 : i1, g2 = Math.round(D * .55), i2 = Math.round(D * .85);
-    var st = [["prep", -10, -1], ["sow", 0, 4], ["grow", 5, g1], ["irr", g1 + 1, i1]];
-    if (fert) st.push(["fert", i1 + 1, fe]);
-    st.push(["grow", fe + 1, g2], ["irr", g2 + 1, i2], ["grow", i2 + 1, D - 1], ["harv", D, D + 15], ["next", D + 16, D + 30]);
-    return st;
-  }
-  Object.keys(CROPS).forEach(function (id) {
-    if (CAL[id]) return;
-    if (PERENNIAL.indexOf(id) >= 0) CAL[id] = { win: [], st: [], perennial: true };
-    else if (DUR[id]) CAL[id] = { win: WINS[id] || [], st: mkStages(DUR[id], NOFERT.indexOf(id) < 0) };
-  });
   var X4 = {
     en: { noWin: "Sowing window: not yet available in the ICAR-CRIDA plans we have read." },
     hi: { noWin: "बुवाई का समय: हमारे पढ़े गए ICAR-CRIDA प्लान में अभी उपलब्ध नहीं।" },
@@ -767,46 +703,98 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     mr: { allTitle: "सर्व पिके", cats: ["तृणधान्ये", "कडधान्ये", "तेलबिया व नगदी पिके", "भाजीपाला", "फळे", "मसाले", "चारा"], perNote: "हे झाड किंवा दीर्घकालीन पीक आहे. त्याचे वार्षिक निगा कॅलेंडर (छाटणी, फुले, फळे आणि काढणीचे महिने) अजून जोडलेले नाही. निगेच्या सल्ल्यासाठी तुमचे KVK किंवा फलोत्पादन अधिकाऱ्यांना विचारा." }
   };
   for (var lk5 in X5) for (var xk5 in X5[lk5]) I18N[lk5][xk5] = X5[lk5][xk5];
+  var X7 = {
+    en: { win: "Recommended sowing window (AAU Middle Gujarat)", calDemo: "Timings are based on the Anand Agricultural University (AAU) Package of Practices for Middle Gujarat and the Anand District Crop Calendar. Adjust for local soil moisture and consult your KVK for exact fertilizer doses and sprays.",
+      winKharif: "Kharif (monsoon)", winRabi: "Rabi (winter)", winZaid: "Zaid (summer)", perNote: "Yearly cycle for this tree or long-lived crop. The highlighted row is the current month.", perThis: "This month", perNone: "No main stage this month. Continue regular care.",
+      pFlower: "Flowering", pFruit: "Fruit development", pHarv: "Harvest", pPrune: "Pruning and fertilizer", noTask: "No special task is listed for today. Keep checking soil moisture and pests.",
+      recNote: "Lucerne is cut first at {a} to {b} days after sowing, then every {e} days.", recNow: "A cut is due now.", recNext: "Next cut: {x}." },
+    hi: { win: "अनुशंसित बुवाई समय (AAU मध्य गुजरात)", calDemo: "यह समय आनंद कृषि विश्वविद्यालय (AAU) की मध्य गुजरात कृषि कार्य प्रणाली और आनंद जिला फसल कैलेंडर पर आधारित है। स्थानीय मिट्टी की नमी के अनुसार समायोजन करें और खाद-दवा की सटीक मात्रा के लिए KVK से सलाह लें।",
+      winKharif: "खरीफ (मानसून)", winRabi: "रबी (सर्दी)", winZaid: "ज़ायद (गर्मी)", perNote: "इस पेड़ वाली या लंबे समय की फ़सल का वार्षिक चक्र। चुनी हुई पंक्ति मौजूदा महीना है।", perThis: "इस महीने", perNone: "इस महीने कोई मुख्य अवस्था नहीं। सामान्य देखभाल जारी रखें।",
+      pFlower: "फूल आना", pFruit: "फल विकास", pHarv: "तुड़ाई", pPrune: "छँटाई और खाद", noTask: "आज के लिए कोई विशेष कार्य सूचीबद्ध नहीं है। मिट्टी की नमी और कीटों पर नज़र रखें।",
+      recNote: "रिजका की पहली कटाई बुवाई के {a} से {b} दिन बाद होती है, फिर हर {e} दिन में।", recNow: "अभी कटाई का समय है।", recNext: "अगली कटाई: {x}।" },
+    gu: { win: "ભલામણ કરેલ વાવણી સમય (AAU મધ્ય ગુજરાત)", calDemo: "આ સમય આણંદ કૃષિ યુનિવર્સિટી (AAU) ની મધ્ય ગુજરાત ખેતી પદ્ધતિ અને આણંદ જિલ્લા પાક કેલેન્ડર પર આધારિત છે. સ્થાનિક જમીનના ભેજ મુજબ ફેરફાર કરો અને ખાતર-દવાની ચોક્કસ માત્રા માટે KVK ની સલાહ લો.",
+      winKharif: "ખરીફ (ચોમાસું)", winRabi: "રવિ (શિયાળુ)", winZaid: "ઉનાળુ (ઝાયદ)", perNote: "આ વૃક્ષ કે લાંબા ગાળાના પાકનું વાર્ષિક ચક્ર. પ્રકાશિત હરોળ હાલનો મહિનો છે.", perThis: "આ મહિને", perNone: "આ મહિને કોઈ મુખ્ય તબક્કો નથી. નિયમિત સંભાળ ચાલુ રાખો.",
+      pFlower: "ફૂલ આવવા", pFruit: "ફળ વિકાસ", pHarv: "લણણી", pPrune: "કાપકૂપ અને ખાતર", noTask: "આજ માટે કોઈ ખાસ કામ યાદીમાં નથી. જમીનનો ભેજ અને જીવાત પર નજર રાખો.",
+      recNote: "રજકાની પહેલી કાપણી વાવણી પછી {a} થી {b} દિવસે થાય છે, પછી દર {e} દિવસે.", recNow: "હવે કાપણીનો સમય છે.", recNext: "આગામી કાપણી: {x}." },
+    mr: { win: "शिफारस केलेली पेरणी वेळ (AAU मध्य गुजरात)", calDemo: "ही वेळापत्रके आनंद कृषी विद्यापीठ (AAU) च्या मध्य गुजरात पीक पद्धती आणि आनंद जिल्हा पीक दिनदर्शिकेवर आधारित आहेत. स्थानिक जमिनीतील ओलाव्यानुसार बदल करा आणि खत-फवारणीच्या अचूक मात्रेसाठी KVK चा सल्ला घ्या.",
+      winKharif: "खरीप (पावसाळी)", winRabi: "रब्बी (हिवाळी)", winZaid: "उन्हाळी", perNote: "या झाडाचे किंवा दीर्घकालीन पिकाचे वार्षिक चक्र. ठळक ओळ सध्याचा महिना आहे.", perThis: "या महिन्यात", perNone: "या महिन्यात कोणताही मुख्य टप्पा नाही. नियमित निगा सुरू ठेवा.",
+      pFlower: "फुलोरा", pFruit: "फळ वाढ", pHarv: "काढणी", pPrune: "छाटणी आणि खत", noTask: "आजसाठी कोणतेही विशेष काम नाही. जमिनीतील ओल आणि किडींवर लक्ष ठेवा.",
+      recNote: "लसूण घासाची पहिली कापणी पेरणीनंतर {a} ते {b} दिवसांनी होते, नंतर दर {e} दिवसांनी.", recNow: "आता कापणीची वेळ आहे.", recNext: "पुढील कापणी: {x}." }
+  };
+  for (var lk7 in X7) for (var xk7 in X7[lk7]) I18N[lk7][xk7] = X7[lk7][xk7];
+  function renderPhen(cal, m, loc) {
+    var ph = [["flowering", "pFlower", "d-flower"], ["fruit_dev", "pFruit", "d-fruit"], ["harvest", "pHarv", "d-harv"], ["pruning_fert", "pPrune", "d-prune"]];
+    var h = '<table class="phen"><tr><th></th>' + ph.map(function (q) { return "<th>" + T(q[1]) + "</th>"; }).join("") + "</tr>";
+    for (var i = 1; i <= 12; i++) {
+      var mn = new Date(Date.UTC(2026, i - 1, 1)).toLocaleDateString(loc, { month: "short", timeZone: "UTC" });
+      h += "<tr" + (i === m ? ' class="cur"' : "") + "><td>" + mn + "</td>" + ph.map(function (q) { return "<td>" + (cal[q[0]].indexOf(i) >= 0 ? '<span class="dot ' + q[2] + '"></span>' : "") + "</td>"; }).join("") + "</tr>";
+    }
+    var act = ph.filter(function (q) { return cal[q[0]].indexOf(m) >= 0; }).map(function (q) { return T(q[1]); });
+    $("calPhen").innerHTML = '<p class="cal-now"><strong>' + T("perThis") + ":</strong> " + (act.length ? act.join(", ") : T("perNone")) + "</p>" + h + "</table>";
+    $("calWin").textContent = T("perNote");
+  }
   function renderCal(now) {
     var box = $("calBox");
     if (!calCrop || !CAL[calCrop]) { box.hidden = true; return; }
     box.hidden = false;
-    var cal = CAL[calCrop], nm = CROPS[calCrop][1 + LI[lang]], loc = LOC[lang];
+    var cal = CAL[calCrop], nm = CROPS[calCrop][1 + LI[lang]], loc = LOC[lang], per = !!cal.perennial;
     var td = new Date(now), t0 = Date.UTC(td.getFullYear(), td.getMonth(), td.getDate()), yr = td.getFullYear();
     function fd(ms) { return new Date(ms).toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: "UTC" }); }
     $("calTitle").textContent = T("calTitle", { c: nm });
-    var per = !!cal.perennial;
     [document.querySelector(".cal-date"), $("calBar"), $("calNow"), $("calList")].forEach(function (el) { el.style.display = per ? "none" : ""; });
-    if (per) { $("calWin").textContent = T("perNote"); return; }
+    $("calPhen").style.display = per ? "" : "none"; $("calRec").textContent = "";
+    if (per) { renderPhen(cal, td.getMonth() + 1, loc); return; }
     var inWin = false;
-    var wl = cal.win.map(function (w) { var a = Date.UTC(yr, w[1] - 1, w[2]), b = Date.UTC(yr, w[3] - 1, w[4]); if (t0 >= a && t0 <= b) inWin = true; return T(w[0]) + " " + fd(a) + " – " + fd(b); });
+    var wl = (cal.win || []).map(function (w) {
+      var a = Date.UTC(yr, w[1] - 1, w[2]), b = Date.UTC(yr, w[3] - 1, w[4]);
+      if (b < a) { if (t0 >= a && t0 <= Date.UTC(yr + 1, w[3] - 1, w[4])) inWin = true; if (t0 >= Date.UTC(yr - 1, w[1] - 1, w[2]) && t0 <= b) inWin = true; b = Date.UTC(yr + 1, w[3] - 1, w[4]); }
+      else if (t0 >= a && t0 <= b) inWin = true;
+      return T(w[0]) + " " + fd(a) + " – " + fd(b);
+    });
     $("calWin").textContent = wl.length ? T("win") + ": " + wl.join("; ") + ". " + T(inWin ? "inWin" : "outWin") : T("noWin");
-    var v = $("calDate").value, st = cal.st, bar = "", list = "", now_ = "";
-    var s0 = null; if (v) { var q = v.split("-"); s0 = Date.UTC(+q[0], +q[1] - 1, +q[2]); }
-    var n = s0 === null ? null : Math.round((t0 - s0) / 864e5);
-    var cur = -1;
+    var v = $("calDate").value, st = cal.st, s0 = null;
+    if (v) { var q = v.split("-"); s0 = Date.UTC(+q[0], +q[1] - 1, +q[2]); }
+    var n = s0 === null ? null : Math.round((t0 - s0) / 864e5), cur = [], list = "", bar = "", pts = {}, last = -1e9;
+    st.forEach(function (x) { pts[x[1]] = 1; pts[x[2] + 1] = 1; if (x[2] > last) last = x[2]; });
+    var bp = Object.keys(pts).map(Number).sort(function (a, b) { return a - b; });
+    for (var i = 0; i < bp.length - 1; i++) {
+      var a0 = bp[i], b0 = bp[i + 1] - 1, cov = st.some(function (x) { return x[1] <= a0 && x[2] >= b0; });
+      bar += '<i class="' + (n === null ? "" : (n > b0 ? "done" : (n >= a0 ? "now" : ""))) + (cov ? "" : " gap") + '" style="flex:' + (b0 - a0 + 1) + '"></i>';
+    }
     st.forEach(function (x, i) {
       var cls = n === null ? "" : (n > x[2] ? "done" : (n >= x[1] ? "now" : ""));
-      if (cls === "now") cur = i;
+      if (cls === "now") cur.push(x[0]);
       var when = s0 === null ? T("dayN", { n: x[1] + "–" + x[2] }) : fd(s0 + x[1] * 864e5) + " – " + fd(s0 + x[2] * 864e5);
       var key = x[0].charAt(0).toUpperCase() + x[0].slice(1);
-      bar += '<i class="' + cls + '" style="flex:' + (x[2] - x[1] + 1) + '"></i>';
-      list += '<li class="' + cls + '"><span>' + T("s" + key) + "<small>" + when + '</small></span><span>' + (cls === "now" ? T("stNow") : cls === "done" ? "✓ " + T("stDone") : "") + "</span></li>";
+      list += '<li class="' + cls + '"><span>' + T("s" + key) + "<small>" + when + "</small></span><span>" + (cls === "now" ? T("stNow") : cls === "done" ? "✓ " + T("stDone") : "") + "</span></li>";
     });
     $("calBar").innerHTML = bar; $("calList").innerHTML = list;
-    if (n === null) { now_ = T("noDate"); }
-    else if (cur < 0) { now_ = n < st[0][1] ? T("before", { n: st[0][1] - n }) : T("after"); }
+    var out = "";
+    if (n === null) out = T("noDate");
+    else if (!cur.length) out = n < st[0][1] ? T("before", { n: st[0][1] - n }) : (n > last ? T("after") : T("noTask"));
     else {
-      var k = st[cur][0], K = k.charAt(0).toUpperCase() + k.slice(1), g = [];
-      var windy = V.ws >= 8 || V.gust >= 12;
-      if (k === "irr" && V.raining) g.push("gRain");
-      if (k === "irr" && V.temp !== null && V.temp >= 38) g.push("tipHot");
-      if ((k === "fert" || k === "grow") && V.raining) g.push("tipRain");
-      if ((k === "fert" || k === "grow") && windy) g.push("tipWind");
-      if (k === "harv" && V.raining) g.push("gHarv");
-      now_ = "<strong>" + T("doNow") + ": " + T("s" + K) + "</strong><br>" + T("a" + K) + " (" + T("dayN", { n: n }) + ")" + (g.length ? "<ul>" + g.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>" : "");
+      var windy = V.ws >= 8 || V.gust >= 12, g = [];
+      cur.forEach(function (k, j) {
+        var K = k.charAt(0).toUpperCase() + k.slice(1);
+        out += (j ? "<br>" : "") + "<strong>" + T("doNow") + ": " + T("s" + K) + "</strong><br>" + T("a" + K) + (j === cur.length - 1 ? " (" + T("dayN", { n: n }) + ")" : "");
+        if (k === "irr" && V.raining) g.push("gRain");
+        if (k === "irr" && V.temp !== null && V.temp >= 38) g.push("tipHot");
+        if ((k === "fert" || k === "grow") && V.raining) g.push("tipRain");
+        if ((k === "fert" || k === "grow") && windy) g.push("tipWind");
+        if (k === "harv" && V.raining) g.push("gHarv");
+      });
+      g = g.filter(function (x, i) { return g.indexOf(x) === i; });
+      if (g.length) out += "<ul>" + g.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>";
     }
-    $("calNow").innerHTML = now_;
+    $("calNow").innerHTML = out;
+    if (cal.recurring_cut) {
+      var rc = cal.recurring_cut, hv = st.filter(function (x) { return x[0] === "harv"; })[0], rt = T("recNote", { a: rc.firstCutDas, b: hv[2], e: rc.cutEveryDays });
+      if (n !== null) for (var k2 = 0; k2 < 100; k2++) {
+        var cs = rc.firstCutDas + rc.cutEveryDays * k2, ce = hv[2] + rc.cutEveryDays * k2;
+        if (n <= ce) { rt += " " + (n >= cs ? T("recNow") : T("recNext", { x: fd(s0 + cs * 864e5) + " – " + fd(s0 + ce * 864e5) })); break; }
+      }
+      $("calRec").textContent = rt;
+    }
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-crop]") : null; if (!b) return;
@@ -815,6 +803,64 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
   });
   document.addEventListener("click", function (e) { var c = e.target.closest ? e.target.closest("[data-cat]") : null; if (!c) return; allCat = c.getAttribute("data-cat"); render(); });
   document.addEventListener("change", function (e) { if (e.target && e.target.id === "calDate") renderCal(Date.now()); });
+
+
+  /* ======================= WEATHER ALERTS FROM THE STATION'S OWN READINGS =======================
+     Nothing here is sample data. Alerts are worked out from the live readings with the limits below.
+     Edit AL_RULES so these limits match the ones used for your SMS alerts. */
+  var AL_RULES = { rainMod: 2.5, rainHeavy: 7.6, dayHeavy: 64.5, hot: 37, vhot: 40, cold: 10, frost: 4, gust: 11, gale: 17.2, presFall: 3.6, staleMin: 45 };
+  var X6 = {
+    en: { alertTitle: "Weather alerts from the station", noAlerts: "No alerts right now. The weather at the station is within normal limits.", aBasis: "Alerts are worked out from this station's own readings. A pressure change gives only a rough sign for the next few hours. It is not a forecast.",
+      sev_info: "Information", sev_watch: "Be aware", sev_warning: "Warning", at_heavy_rain: "Heavy rain", at_rain: "Rain", at_heat: "Heat", at_cold: "Cold", at_wind: "Strong wind", at_frost: "Frost", at_pres: "Falling pressure", at_stale: "Station not reporting",
+      m_rain: "It is raining ({v} mm per hour). Wait before spraying or sowing.", m_heavy: "Heavy rain: {v} mm per hour. Do not spray or irrigate, and move cut produce under cover.", m_rainday: "Heavy rain today: {v} mm so far. Check that water drains out of the field.",
+      m_hot: "Hot: {v} °C. Drink water, take breaks, and water crops in the evening.", m_vhot: "Very hot: {v} °C. Avoid midday field work and water crops early morning or evening.", m_cold: "Cold: {v} °C. Protect young plants and nurseries at night.", m_frost: "Frost risk: {v} °C. Cover young plants tonight.",
+      m_wind: "Gusts up to {v} m/s. Do not spray today and secure sheets and nets.", m_gale: "Dangerous wind: gusts up to {v} m/s. Delay field work and stay away from trees.", m_pres: "Pressure has fallen {v} hPa in 3 hours. Rain or a storm may follow in the next few hours.", m_stale: "No new readings since {x}. Alerts may be out of date." },
+    hi: { alertTitle: "स्टेशन से मौसम चेतावनी", noAlerts: "अभी कोई चेतावनी नहीं। स्टेशन पर मौसम सामान्य सीमा में है।", aBasis: "चेतावनियाँ इस स्टेशन की अपनी रीडिंग से निकाली जाती हैं। वायुदाब का बदलाव केवल कुछ घंटों का मोटा संकेत देता है, यह पूर्वानुमान नहीं है।",
+      sev_info: "सूचना", sev_watch: "सावधान रहें", sev_warning: "चेतावनी", at_heavy_rain: "भारी बारिश", at_rain: "बारिश", at_heat: "गर्मी", at_cold: "ठंड", at_wind: "तेज़ हवा", at_frost: "पाला", at_pres: "गिरता वायुदाब", at_stale: "स्टेशन से रीडिंग नहीं आ रही",
+      m_rain: "बारिश हो रही है ({v} मिमी प्रति घंटा)। छिड़काव या बुवाई से पहले रुकें।", m_heavy: "तेज़ बारिश: {v} मिमी प्रति घंटा। छिड़काव या सिंचाई न करें और कटी उपज को ढककर रखें।", m_rainday: "आज भारी बारिश: अब तक {v} मिमी। देखें कि खेत से पानी निकल रहा है।",
+      m_hot: "गर्मी: {v} °C। पानी पिएँ, बीच-बीच में आराम करें और फ़सलों को शाम को पानी दें।", m_vhot: "बहुत गर्मी: {v} °C। दोपहर में खेत का काम न करें और फ़सलों को सुबह जल्दी या शाम को पानी दें।", m_cold: "ठंड: {v} °C। रात में छोटे पौधों और नर्सरी को बचाएँ।", m_frost: "पाले का ख़तरा: {v} °C। आज रात छोटे पौधों को ढक दें।",
+      m_wind: "{v} मी/से तक के झोंके। आज छिड़काव न करें और शीट व जाली मज़बूती से बाँधें।", m_gale: "ख़तरनाक हवा: {v} मी/से तक के झोंके। खेत का काम टालें और पेड़ों से दूर रहें।", m_pres: "वायुदाब 3 घंटे में {v} hPa गिरा है। अगले कुछ घंटों में बारिश या आँधी आ सकती है।", m_stale: "{x} से कोई नई रीडिंग नहीं आई। चेतावनियाँ पुरानी हो सकती हैं।" },
+    gu: { alertTitle: "સ્ટેશન તરફથી હવામાન ચેતવણી", noAlerts: "હાલ કોઈ ચેતવણી નથી. સ્ટેશન પર હવામાન સામાન્ય મર્યાદામાં છે.", aBasis: "ચેતવણીઓ આ સ્ટેશનના પોતાના રીડિંગ પરથી નક્કી થાય છે. દબાણનો ફેરફાર થોડા કલાકોનો અંદાજિત સંકેત જ આપે છે, તે આગાહી નથી.",
+      sev_info: "માહિતી", sev_watch: "સાવચેત રહો", sev_warning: "ચેતવણી", at_heavy_rain: "ભારે વરસાદ", at_rain: "વરસાદ", at_heat: "ગરમી", at_cold: "ઠંડી", at_wind: "જોરદાર પવન", at_frost: "હિમ", at_pres: "ઘટતું દબાણ", at_stale: "સ્ટેશનથી રીડિંગ આવતું નથી",
+      m_rain: "વરસાદ પડી રહ્યો છે ({v} મિમી પ્રતિ કલાક). છંટકાવ કે વાવણી પહેલાં રાહ જુઓ.", m_heavy: "ભારે વરસાદ: {v} મિમી પ્રતિ કલાક. છંટકાવ કે પિયત ન કરો અને કાપેલી ઉપજ ઢાંકી રાખો.", m_rainday: "આજે ભારે વરસાદ: અત્યાર સુધી {v} મિમી. ખેતરમાંથી પાણી નીકળી જાય છે કે નહીં તે તપાસો.",
+      m_hot: "ગરમી: {v} °C. પાણી પીઓ, વચ્ચે આરામ કરો અને પાકને સાંજે પાણી આપો.", m_vhot: "ખૂબ ગરમી: {v} °C. બપોરે ખેતરનું કામ ટાળો અને પાકને વહેલી સવારે અથવા સાંજે પાણી આપો.", m_cold: "ઠંડી: {v} °C. રાત્રે નાના છોડ અને નર્સરીને બચાવો.", m_frost: "હિમનું જોખમ: {v} °C. આજે રાત્રે નાના છોડને ઢાંકી દો.",
+      m_wind: "{v} મી/સે સુધીના ઝાપટાં. આજે છંટકાવ ન કરો અને શીટ તથા જાળી મજબૂત બાંધો.", m_gale: "જોખમી પવન: {v} મી/સે સુધીના ઝાપટાં. ખેતરનું કામ મુલતવી રાખો અને વૃક્ષોથી દૂર રહો.", m_pres: "દબાણ 3 કલાકમાં {v} hPa ઘટ્યું છે. આગામી કેટલાક કલાકોમાં વરસાદ અથવા વાવાઝોડું આવી શકે છે.", m_stale: "{x} થી કોઈ નવું રીડિંગ આવ્યું નથી. ચેતવણીઓ જૂની હોઈ શકે છે." },
+    mr: { alertTitle: "केंद्राकडून हवामान इशारे", noAlerts: "सध्या कोणताही इशारा नाही. केंद्रावर हवामान सामान्य मर्यादेत आहे.", aBasis: "इशारे या केंद्राच्या स्वतःच्या रीडिंगवरून काढले जातात. हवेच्या दाबातील बदल फक्त काही तासांचा ढोबळ संकेत देतो, हा अंदाज नाही.",
+      sev_info: "माहिती", sev_watch: "सावध राहा", sev_warning: "इशारा", at_heavy_rain: "मुसळधार पाऊस", at_rain: "पाऊस", at_heat: "उष्णता", at_cold: "थंडी", at_wind: "जोरदार वारा", at_frost: "दंव", at_pres: "घटता हवेचा दाब", at_stale: "केंद्राकडून रीडिंग येत नाही",
+      m_rain: "पाऊस पडत आहे ({v} मिमी प्रति तास). फवारणी किंवा पेरणीपूर्वी थांबा.", m_heavy: "जोरदार पाऊस: {v} मिमी प्रति तास. फवारणी किंवा पाणी देणे टाळा आणि कापलेले उत्पादन झाकून ठेवा.", m_rainday: "आज मुसळधार पाऊस: आतापर्यंत {v} मिमी. शेतातून पाणी निघून जात आहे का ते तपासा.",
+      m_hot: "उकाडा: {v} °C. पाणी प्या, मधे विश्रांती घ्या आणि पिकांना संध्याकाळी पाणी द्या.", m_vhot: "खूप उष्णता: {v} °C. दुपारी शेतातील काम टाळा आणि पिकांना पहाटे किंवा संध्याकाळी पाणी द्या.", m_cold: "थंडी: {v} °C. रात्री लहान रोपे आणि रोपवाटिकेचे संरक्षण करा.", m_frost: "दंवाचा धोका: {v} °C. आज रात्री लहान रोपे झाकून ठेवा.",
+      m_wind: "{v} मी/से पर्यंतचे झोत. आज फवारणी करू नका आणि पत्रे व जाळ्या घट्ट बांधा.", m_gale: "धोकादायक वारा: {v} मी/से पर्यंतचे झोत. शेतातील काम पुढे ढकला आणि झाडांपासून दूर राहा.", m_pres: "हवेचा दाब 3 तासांत {v} hPa ने घटला आहे. पुढील काही तासांत पाऊस किंवा वादळ येऊ शकते.", m_stale: "{x} पासून नवीन रीडिंग आलेले नाही. इशारे जुने असू शकतात." }
+  };
+  for (var lk6 in X6) for (var xk6 in X6[lk6]) I18N[lk6][xk6] = X6[lk6][xk6];
+  function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function computeAlerts(all, now) {
+    var out = [], R = AL_RULES, last = all[all.length - 1], age = now - last.t;
+    function add(sev, title, msg) { out.push({ sev: sev, title: T(title), msg: msg }); }
+    if (age > R.staleMin * 60000) { add("watch", "at_stale", T("m_stale", { x: clock(last.t) + " " + TIMEZONE_LABEL + ", " + ago(age) })); return out; }
+    var rr = V.rainRate || 0, gw = Math.max(V.gust || 0, V.ws || 0);
+    if (rr >= R.rainHeavy) add("warning", "at_heavy_rain", T("m_heavy", { v: fmt(rr, 1) }));
+    else if (rr >= R.rainMod) add("watch", "at_rain", T("m_rain", { v: fmt(rr, 1) }));
+    if (V.rainToday !== null && V.rainToday >= R.dayHeavy) add("warning", "at_heavy_rain", T("m_rainday", { v: fmt(V.rainToday, 1) }));
+    if (V.temp !== null) {
+      if (V.temp >= R.vhot) add("warning", "at_heat", T("m_vhot", { v: fmt(V.temp, 1) }));
+      else if (V.temp >= R.hot) add("watch", "at_heat", T("m_hot", { v: fmt(V.temp, 1) }));
+      else if (V.temp <= R.frost) add("warning", "at_frost", T("m_frost", { v: fmt(V.temp, 1) }));
+      else if (V.temp <= R.cold) add("watch", "at_cold", T("m_cold", { v: fmt(V.temp, 1) }));
+    }
+    if (gw >= R.gale) add("warning", "at_wind", T("m_gale", { v: fmt(gw, 1) }));
+    else if (gw >= R.gust) add("watch", "at_wind", T("m_wind", { v: fmt(gw, 1) }));
+    if (V.presDelta !== null && V.presDelta <= -R.presFall) add("watch", "at_pres", T("m_pres", { v: fmt(Math.abs(V.presDelta), 1) }));
+    return out;
+  }
+  function renderAlerts() {
+    var all = state.rows, now = Date.now(), icon = { warning: "⚠️", watch: "🔔" }, h = "";
+    var list = all.length ? computeAlerts(all, now) : [];
+    list.sort(function (a, b) { return (a.sev === "warning" ? 0 : 1) - (b.sev === "warning" ? 0 : 1); });
+    list.forEach(function (a) { h += '<div class="alert sev-' + a.sev + '"><strong>' + icon[a.sev] + " " + esc(a.title) + '</strong> <span class="alert-sev">' + T("sev_" + a.sev) + "</span><p>" + esc(a.msg) + "</p></div>"; });
+    if (!list.length) h = '<p class="crop-note">' + T(all.length ? "noAlerts" : "waiting") + "</p>";
+    $("alList").innerHTML = h;
+    $("alMeta").textContent = all.length ? T("aBasis") : "";
+  }
 
   /* ------------------------- small helpers ------------------------- */
   function num(v) { if (v === null || v === undefined || v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
@@ -1571,7 +1617,7 @@ html:not([lang="en"]) .crop, html:not([lang="en"]) .crops h2 { line-height: 1.45
     $("demoNotice").classList.toggle("show", state.demo);
     var en = $("errorNotice"); en.textContent = state.error ? T("err") : ""; en.classList.toggle("show", !!state.error);
     if (state.error && window.console) console.warn(state.error);
-    renderTiles(all, now); renderHero(all, now); renderCrops(all, now);
+    renderTiles(all, now); renderHero(all, now); renderAlerts(); renderCrops(all, now);
     var lr = all.length ? all[all.length - 1] : null, p = lr ? parts(lr.t) : null;
     $("updatedLine").textContent = lr ? T("updated", { x: p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute + ":" + p.second + " " + TIMEZONE_LABEL }) : "";
     $("refreshInfo").textContent = state.lastOk ? T("checked", { t: clock(state.lastOk) + " " + TIMEZONE_LABEL, n: REFRESH_SECONDS }) : "";
